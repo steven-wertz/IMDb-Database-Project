@@ -12,22 +12,21 @@ import login
 
 def search_series(criteria, exact_match):
 
+    # Creating CTE for the series 
     query_part_1 = """
-SELECT
-    series.tconst,
-    series.title,
-    series.start_year,
-    series.end_year,
-    series.rating,
-    COUNT(DISTINCT season.season_number) AS num_seasons,
-    COUNT(DISTINCT episode.episode_number) AS num_episodes
-
-FROM
-    series 
-    LEFT JOIN season ON season.series_tconst = series.tconst
-    LEFT JOIN episode ON episode.parent_tconst = series.tconst
-WHERE true AND series.start_year IS NOT NULL AND series.rating IS NOT NULL
-"""
+    WITH target_series AS (
+        SELECT 
+            tconst, 
+            title, 
+            start_year, 
+            end_year, 
+            rating
+        FROM 
+            series
+        WHERE true 
+          AND start_year IS NOT NULL 
+          AND rating IS NOT NULL
+    """
     args = []
     if 'title' in criteria:
         query_part_1 = query_part_1 + "\n AND LOWER(series.title) LIKE LOWER(%s)"
@@ -64,15 +63,38 @@ WHERE true AND series.start_year IS NOT NULL AND series.rating IS NOT NULL
             query_part_1 = query_part_1 + "\n AND LOWER(al.title) LIKE LOWER(%s)"
             args.append(f"%{criteria['title']}%")
     """
-    # GROUP BY is necessary to aggregate genres
-    # ORDER BY is needed for our testing
 
-    query_part_2 = "\nGROUP BY series.tconst, series.title, series.start_year, series.end_year, series.rating\nORDER BY series.title\nLIMIT 100"
+    # Limit by 50 on CTE of the series to not check 100 series episodes
+    query_part_2 = """
+        ORDER BY title
+        LIMIT 50
+    )
+    SELECT 
+        target_series.tconst,
+        target_series.title,
+        target_series.start_year,
+        target_series.end_year,
+        target_series.rating,
+        COUNT(DISTINCT season.season_number) AS num_seasons,
+        COUNT(DISTINCT episode.episode_number) AS num_episodes
+    FROM 
+        target_series 
+        LEFT JOIN season ON season.series_tconst = target_series.tconst
+        LEFT JOIN episode ON episode.parent_tconst = target_series.tconst
+    GROUP BY 
+        target_series.tconst, 
+        target_series.title, 
+        target_series.start_year, 
+        target_series.end_year, 
+        target_series.rating
+    ORDER BY 
+        target_series.title;
+    """
     query = query_part_1 + query_part_2
 
     # Uncomment to debug!
-    print(query)
-    print(args)
+    #print(query)
+    #print(args)
 
     db = login.db()
     try:
