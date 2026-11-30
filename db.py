@@ -12,7 +12,7 @@ import login
 
 def search_series(criteria, exact_match):
 
-    # Creating CTE for the series 
+    # Creating CTE for the series
     query_part_1 = """
     WITH target_series AS (
         SELECT 

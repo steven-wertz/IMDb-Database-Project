@@ -201,10 +201,8 @@ class SearchPage(ttk.Frame):
         self.widgets.create('yinput', ttk.Entry, sframe, 1, 4, pad=PAD, sticky=tk.W, width=5, textvariable=self.start_year_text)
         self.widgets.create('alabel', ttk.Label, sframe, 2, 0, pad=PAD, sticky=tk.E, text='End Year:')
         self.widgets.create('ainput', ttk.Entry, sframe, 2, 1, pad=PAD, sticky=tk.W, width=20, textvariable=self.end_year_text)
-        #self.widgets.create('ylabel', ttk.Label, sframe, 2, 3, pad=PAD, sticky=tk.E, text='Rating:')
-        #self.widgets.create('yinput', ttk.Entry, sframe, 2, 1, pad=PAD, width=20, textvariable=self.rating_text)
-        #self.widgets.create('glabel', ttk.Label, sframe, 2, 3, pad=PAD, sticky=tk.E, text='Genre:')
-        #self.widgets.create('ginput', ttk.Combobox, sframe, 2, 4, pad=PAD, width=10, textvariable=self.genre_text)
+        self.widgets.create('rating_label', ttk.Label, sframe, 2, 3, pad=PAD, sticky=tk.E, text='Rating >=:')
+        self.widgets.create('rating_input', ttk.Entry, sframe, 2, 4, pad=PAD, sticky=tk.W, width=6, textvariable=self.rating_text)
 
         sbframe = self.widgets.create('sbframe', ttk.Frame, upperbox, 2, 0, pad=PAD, sticky=tk.W+tk.E)
         self.widgets.create('sbutton', ttk.Button, sbframe, 0, 0, pad=2*PAD, sticky=tk.E,
@@ -241,7 +239,7 @@ class SearchPage(ttk.Frame):
         rscroll.config(command=self.scroll)
 
         # Results table labels
-        for i, s in enumerate(['title', 'start_year', 'end_year', 'rating']):
+        for i, s in enumerate(['title', 'start_year', 'end_year', 'rating', 'episodes', 'seasons']):
             self.widgets.create(
                 'rtable' + s.lower() + 'label', ttk.Label, rframe, 0, i, sticky=tk.W, text=s
             )
@@ -250,13 +248,16 @@ class SearchPage(ttk.Frame):
         # listboxes.  This is somewhat fragile - some race conditions seem to occur when
         # resizing - but good enough and worth it to avoid installing additional packages.
         self.listboxes = []
-        for i, name in enumerate(['ralistbox', 'rtlistbox', 'rylistbox', 'rglistbox']):
+        for i, name in enumerate(['rtlistbox', 'rsylisted', 'reylisted', 'rslistbox', 'replistbox', 'rrangelistbox']):
             w = self.widgets.create(
                 name, tk.Listbox, rframe, 1, i, sticky=tk.N+tk.S+tk.E+tk.W,
                 exportselection=0, takefocus=False
             )
-            if name == 'rylistbox':
-                w.config(width = 5)
+            # Give smaller width to year/number columns, wider to title
+            if name in ['rsylisted', 'reylisted', 'rslistbox', 'replistbox', 'rrangelistbox']:
+                w.config(width = 8)
+            else:
+                w.config(width = 25)
 
             # I don't know where this virtual event is defined, but it works :(
             w.bind('<<ListboxSelect>>', self.selected)
@@ -282,7 +283,7 @@ class SearchPage(ttk.Frame):
 
     def start(self):
         """Render all widgets, including self"""
-        genres = self.master.get_genres()
+        #genres = self.master.get_genres()
         #self.widgets.get('ginput').config(values=genres)
 
         self.widgets.render_all()
@@ -347,14 +348,17 @@ class SearchPage(ttk.Frame):
         if self.result_rows is None:
             return
 
-        # Result set should have id, title, artist, year, genres (in that order)
+        # Result set should have title,  (in that order)
         for row in self.result_rows:
+            # Change None to show that the show is current
+            if row[3] == None:
+                row[3] = 'Current'
             for i, w in enumerate(self.listboxes):
                 w.insert(tk.END, str(row[i+1]))
 
     def set_button_state(self):
         """Enable/disable edit buttons based on whether there is a selection"""
-        sel = self.widgets.get('ralistbox').curselection()
+        sel = self.widgets.get('rsylisted').curselection()
         if len(sel) > 0:
             self.widgets.get('editbutton').config(state=tk.NORMAL)
             self.widgets.get('deletebutton').config(state=tk.NORMAL)
@@ -402,19 +406,19 @@ class SearchPage(ttk.Frame):
             try:
                 criteria['start_year'] = int(s)
             except ValueError:
-                messagebox.showerror('Invalid Year Entry', 'Year must be a number!')
+                messagebox.showerror('Invalid Start Year Entry', 'Start Year must be a number!')
                 return
         if len(e) > 0:
             try:
                 criteria['end_year'] = int(e)
             except ValueError:
-                messagebox.showerror('Invalid Year Entry', 'Year must be a number!')
+                messagebox.showerror('Invalid End Year Entry', 'End Year must be a number!')
                 return
         if len(r) > 0:
             try:
                 criteria['rating'] = float(r)
             except ValueError:
-                messagebox.showerror('Invalid Year Entry', 'Year must be a number!')
+                messagebox.showerror('Invalid Rating Entry', 'Rating must be a number!')
                 return
 
 
