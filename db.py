@@ -43,26 +43,6 @@ def search_series(criteria, exact_match):
     if 'rating' in criteria:
         query_part_1 = query_part_1 + "\n  AND series.rating >= %s"
         args.append(criteria['rating'])
-    """""
-    # Check every possible criterea used and use LOWER() to make it case insensitive
-    if 'year' in criteria:
-        query_part_1 = query_part_1 + "\n  AND al.year = %s"
-        args.append(criteria['year'])
-    if 'artist' in criteria:
-        if exact_match:
-            query_part_1 = query_part_1 + "\n AND LOWER(ar.name) = LOWER(%s)"
-            args.append(criteria['artist'])
-        else:
-            query_part_1 = query_part_1 + "\n AND LOWER(ar.name) LIKE LOWER(%s)"
-            args.append(f"%{criteria['artist']}%")
-    if 'title' in criteria:
-        if exact_match:
-            query_part_1 = query_part_1 + "\n AND LOWER(al.title) = LOWER(%s)"
-            args.append(criteria['title'])
-        else:
-            query_part_1 = query_part_1 + "\n AND LOWER(al.title) LIKE LOWER(%s)"
-            args.append(f"%{criteria['title']}%")
-    """
 
     # Limit by 50 on CTE of the series to not check 100 series episodes
     query_part_2 = """
@@ -74,11 +54,16 @@ def search_series(criteria, exact_match):
         target_series.title,
         target_series.start_year,
         target_series.end_year,
+        (
+            SELECT STRING_AGG(genre, ', ') 
+            FROM series_genre 
+            WHERE series_genre.tconst = target_series.tconst
+        ) AS genres,
         target_series.rating,
-        COUNT(DISTINCT season.season_number) AS num_seasons,
         COUNT(DISTINCT (season.season_number, episode.episode_number)) AS num_episodes
     FROM 
         target_series 
+        LEFT JOIN series_genre ON series_genre.tconst = target_series.tconst
         LEFT JOIN season ON season.series_tconst = target_series.tconst
         LEFT JOIN episode ON episode.parent_tconst = target_series.tconst
     GROUP BY 

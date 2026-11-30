@@ -243,7 +243,7 @@ class SearchPage(ttk.Frame):
         rscroll.config(command=self.scroll)
 
         # Results table labels
-        for i, s in enumerate(['title', 'start_year', 'end_year', 'rating', 'seasons', 'episodes']):
+        for i, s in enumerate(['title', 'start_year', 'end_year', 'genre', 'rating', 'episodes']):
             self.widgets.create(
                 'rtable' + s.lower() + 'label', ttk.Label, rframe, 0, i, sticky=tk.W, text=s
             )
@@ -253,14 +253,16 @@ class SearchPage(ttk.Frame):
         # listboxes.  This is somewhat fragile - some race conditions seem to occur when
         # resizing - but good enough and worth it to avoid installing additional packages.
         self.listboxes = []
-        for i, name in enumerate(['rtlistbox', 'rsylisted', 'reylisted', 'rslistbox', 'replistbox', 'rrangelistbox']):
+        for i, name in enumerate(['result_title', 'result_start_year', 'result_end_year', 'result_genres', 'result_ratings', 'result_episodes']):
             w = self.widgets.create(
                 name, tk.Listbox, rframe, 1, i, sticky=tk.N+tk.S+tk.E+tk.W,
                 exportselection=0, takefocus=False
             )
             # Give smaller width to year/number columns, wider to title
-            if name in ['rsylisted', 'reylisted', 'rslistbox', 'replistbox', 'rrangelistbox']:
-                w.config(width = 8)
+            if name in ['result_start_year', 'result_end_year', 'result_ratings', 'result_episodes']:
+                w.config(width = 6)
+            elif name == 'result_genres':
+                w.config(width = 15)
             else:
                 w.config(width = 25)
 
@@ -363,7 +365,7 @@ class SearchPage(ttk.Frame):
 
     def set_button_state(self):
         """Enable/disable edit buttons based on whether there is a selection"""
-        sel = self.widgets.get('rsylisted').curselection()
+        sel = self.widgets.get('result_title').curselection()
         if len(sel) > 0:
             self.widgets.get('editbutton').config(state=tk.NORMAL)
             self.widgets.get('deletebutton').config(state=tk.NORMAL)
