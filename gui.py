@@ -171,6 +171,10 @@ class SearchPage(ttk.Frame):
     def __init__(self, master):
         ttk.Frame.__init__(self,  master)
         self.grid(sticky=tk.N+tk.S+tk.E+tk.W)
+        self.rowconfigure(0, weight=0)
+        self.rowconfigure(1, weight=1)
+        self.columnconfigure(0, weight=1)
+
         self.result_rows = None
         self.genre_retrieval_warning = False
         self.series_text = tk.StringVar()
@@ -235,14 +239,15 @@ class SearchPage(ttk.Frame):
         # Kludge to handle weird listbox behavior after resize
         rframe.bind('<Configure>', self.resize)
 
-        rscroll = self.widgets.create('rscroll', ttk.Scrollbar, rframe, 1, 4, sticky=tk.N+tk.S)
+        rscroll = self.widgets.create('rscroll', ttk.Scrollbar, rframe, 1, 6, sticky=tk.N+tk.S)
         rscroll.config(command=self.scroll)
 
         # Results table labels
-        for i, s in enumerate(['title', 'start_year', 'end_year', 'rating', 'episodes', 'seasons']):
+        for i, s in enumerate(['title', 'start_year', 'end_year', 'rating', 'seasons', 'episodes']):
             self.widgets.create(
                 'rtable' + s.lower() + 'label', ttk.Label, rframe, 0, i, sticky=tk.W, text=s
             )
+
 
         # Results table. The base tkinter does not have a table widget, so simulate one using
         # listboxes.  This is somewhat fragile - some race conditions seem to occur when

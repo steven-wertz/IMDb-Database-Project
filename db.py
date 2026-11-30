@@ -76,7 +76,7 @@ def search_series(criteria, exact_match):
         target_series.end_year,
         target_series.rating,
         COUNT(DISTINCT season.season_number) AS num_seasons,
-        COUNT(DISTINCT episode.episode_number) AS num_episodes
+        COUNT(DISTINCT (season.season_number, episode.episode_number)) AS num_episodes
     FROM 
         target_series 
         LEFT JOIN season ON season.series_tconst = target_series.tconst

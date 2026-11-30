@@ -35,8 +35,8 @@ CREATE TEMP TABLE stg_rating (
 CREATE TEMP TABLE stg_episode (
     tconst          text,
     parent_tconst   text,
-    episode_number  text,
-    season_number   text
+    season_number  text,
+    episode_number   text
 ) ON COMMIT DROP;
 
 -- CSV mode with a tab delimiter and a quote character that never occurs
