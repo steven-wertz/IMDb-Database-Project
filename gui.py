@@ -20,6 +20,7 @@ class Application(ttk.Frame):
         self.login_page = LoginPage(self)
         self.search_page = SearchPage(self)
         self.edit_page = EditPage(self)
+        self.season_page = SeasonPage(self)
 
         self.genre_retrieval_warning = False
         self.genres = []
@@ -86,6 +87,25 @@ class Application(ttk.Frame):
         self.edit_page.stop()
         if clear:
             self.search_page.reset()
+        self.search_page.show()
+
+    def show_seasons(self):
+
+        series_data = self.search_page.get_current_album_data()
+
+        if series_data is None:
+            return
+
+        self.search_page.hide()
+
+        if not self.season_page.start(series_data):
+            self.search_page.show()
+
+
+    def hide_seasons(self):
+        """Return to the search page."""
+
+        self.season_page.stop()
         self.search_page.show()
 
     def hide_add(self):
@@ -285,6 +305,9 @@ class SearchPage(ttk.Frame):
                             text='Edit', command=self.edit_action, state=tk.DISABLED)
         self.widgets.create('deletebutton', ttk.Button, opframe, 0, 2, pad=PAD, sticky=tk.W,
                             text='Delete', command=self.delete_action, state=tk.DISABLED)
+        #seasonbutton widget
+        self.widgets.create('seasonbutton', ttk.Button, opframe, 0, 3, pad=PAD, sticky=tk.W,
+                            text='View Seasons', command=self.master.show_seasons)
         self.widgets.create('quitbutton', ttk.Button, bbframe, 0, 1, pad=PAD , sticky=tk.E,
                             text='Quit', command=quit)
 
@@ -294,6 +317,7 @@ class SearchPage(ttk.Frame):
         #self.widgets.get('ginput').config(values=genres)
 
         self.widgets.render_all()
+        self.set_button_state()
         self.rowconfigure(0, weight=0)
         self.rowconfigure(1, weight=1)
         self.rowconfigure(2, weight=0)
@@ -325,21 +349,26 @@ class SearchPage(ttk.Frame):
         self.grid_remove()
         top = self.winfo_toplevel()
         top.unbind('<Return>')
-
+    #this was wrong
     def get_current_album_data(self):
-        """Return the currently selected album"""
-        sel = self.widgets.get('ralistbox').curselection()
+        """Return the currently selected series."""
+
+        sel = self.widgets.get('result_title').curselection()
+
         if len(sel) > 0:
             idx = sel[0]
-            # take apart and put in dictionary
-            album_data = {
-                'tconst' : self.result_rows[idx][0],
-                'title' : self.result_rows[idx][1],
-                'start_year' : self.result_rows[idx][2],
-                'end_year' : self.result_rows[idx][3],
-                'rating' : self.result_rows[idx][4]
+
+            series_data = {
+                'tconst': self.result_rows[idx][0],
+                'title': self.result_rows[idx][1],
+                'start_year': self.result_rows[idx][2],
+                'end_year': self.result_rows[idx][3],
+                'genres': self.result_rows[idx][4],
+                'rating': self.result_rows[idx][5],
+                'episodes': self.result_rows[idx][6]
             }
-            return album_data
+
+            return series_data
         else:
             return None
 
@@ -364,24 +393,33 @@ class SearchPage(ttk.Frame):
                 w.insert(tk.END, str(row[i+1]))
 
     def set_button_state(self):
-        """Enable/disable edit buttons based on whether there is a selection"""
+        """Update buttons based on whether a series is selected."""
+
         sel = self.widgets.get('result_title').curselection()
+
         if len(sel) > 0:
             self.widgets.get('editbutton').config(state=tk.NORMAL)
             self.widgets.get('deletebutton').config(state=tk.NORMAL)
+            self.widgets.get('seasonbutton').grid()
         else:
             self.widgets.get('editbutton').config(state=tk.DISABLED)
             self.widgets.get('deletebutton').config(state=tk.DISABLED)
-
+            self.widgets.get('seasonbutton').grid_remove()
     def selected(self, event):
-        """Propagate row selection to all list boxes, enable buttons"""
+        """Propagate row selection to all listboxes."""
+
         sel = event.widget.curselection()
+
         if len(sel) > 0:
             idx = sel[0]
+
             for w in self.listboxes:
                 w.selection_clear(0, tk.END)
                 w.selection_set(idx)
                 w.activate(idx)
+        else:
+            for w in self.listboxes:
+                w.selection_clear(0, tk.END)
 
         self.set_button_state()
 
@@ -397,6 +435,17 @@ class SearchPage(ttk.Frame):
         for w in self.listboxes:
             w.yview(*args)
 
+
+    """
+    TODO: Season specifc ratings not showing, search for genre, add/delete/edit
+
+    Jonathan: Testing above, season comparisons, create a new class that shows different seasons for shows
+    i.e. click on a show, press on a button that only appears when a show is highlighted, brings up a new page that shows season information
+    performance tuning
+
+
+    For presentation: pre record video and talk over it
+    """
     def search_action(self, event=None):
         """Request search results from the database and populate results"""
         # Create search criteria dictionary
@@ -674,6 +723,147 @@ class EditPage(ttk.Frame):
     def cancel_action(self):
         """Discard changes and return to search screen"""
         self.master.hide_edit(clear=False)
+
+#Jonathan Code:
+class SeasonPage(ttk.Frame):
+
+    def __init__(self, master):
+        ttk.Frame.__init__(self, master)
+
+        self.result_rows = None
+        self.series_data = None
+        self.title_text = tk.StringVar()
+
+        self.rowconfigure(1, weight=1)
+        self.columnconfigure(0, weight=1)
+
+        self.create_widgets()
+
+    def create_widgets(self):
+
+        self.widgets = WidgetMap()
+
+        # Page title
+        self.widgets.create(
+            'title', ttk.Label, self, 0, 0,
+            pad=PAD,
+            textvariable=self.title_text,
+            font=self.master.titlefont
+        )
+
+        # Results frame
+        rframe = self.widgets.create(
+            'rframe', ttk.Frame, self, 1, 0,
+            pad=PAD,
+            sticky=tk.NSEW
+        )
+
+        rframe.rowconfigure(0, weight=1)
+        rframe.columnconfigure(0, weight=1)
+
+        # Season results table
+        self.table = self.widgets.create(
+            'season_table', ttk.Treeview,
+            rframe, 0, 0,
+            columns=('season', 'rating', 'episodes'),
+            show='headings',
+            sticky=tk.NSEW
+        )
+
+        self.table.heading('season', text='Season')
+        self.table.heading('rating', text='Average Rating')
+        self.table.heading('episodes', text='Episodes')
+
+        self.table.column('season', anchor=tk.CENTER)
+        self.table.column('rating', anchor=tk.CENTER)
+        self.table.column('episodes', anchor=tk.CENTER)
+
+        # Scrollbar
+        scrollbar = self.widgets.create(
+            'scrollbar', ttk.Scrollbar,
+            rframe, 0, 1,
+            sticky=tk.NS,
+            command=self.table.yview
+        )
+
+        self.table.config(yscrollcommand=scrollbar.set)
+
+        # Back button
+        self.widgets.create(
+            'backbutton', ttk.Button, self, 2, 0,
+            pad=PAD,
+            text='Back to Search',
+            command=self.back_action
+        )
+
+    def start(self, series_data):
+        """Retrieve season data and display the page."""
+
+        self.series_data = series_data
+
+        self.title_text.set(
+            series_data['title'] + ' - Season Comparison'
+        )
+
+        self.result_rows, error = db.retrieve_seasons(
+            series_data['tconst']
+        )
+
+        if error is not None:
+            messagebox.showerror('Season Error', error)
+            return False
+
+        self.update_results()
+
+        self.widgets.render_all()
+
+        self.grid(
+            row=0, column=0,
+            sticky=tk.NSEW
+        )
+
+        return True
+
+    def update_results(self):
+        """Populate the season results table."""
+
+        # Clear previous results
+        for item in self.table.get_children():
+            self.table.delete(item)
+
+        if self.result_rows is None:
+            return
+
+        # Insert new results
+        for row in self.result_rows:
+
+            season_number = row[0]
+            average_rating = row[1]
+            num_episodes = row[2]
+
+            if average_rating is None:
+                average_rating = 'N/A'
+
+            self.table.insert(
+                '', tk.END,
+                values=(
+                    season_number,
+                    average_rating,
+                    num_episodes
+                )
+            )
+
+    def stop(self):
+        """Remove the season page."""
+
+        self.grid_remove()
+
+    def back_action(self):
+        """Return to the search page."""
+
+        self.master.hide_seasons()
+
+
 
 class WidgetMap():
     """Utility class to manage sets of widgets for a page"""

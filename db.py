@@ -92,6 +92,36 @@ def search_series(criteria, exact_match):
         return None, str(e)
 
 
+#tconst is the unique IMDb identifier of the selected series
+def retrieve_seasons(tconst):
+    
+    args = [tconst]
+
+    query = """
+    SELECT 
+    season.season_number, season.averaged_rating, COUNT(episode.tconst) as episodes
+    FROM season
+    LEFT JOIN episode ON episode.parent_tconst = season.series_tconst AND episode.season_number = season.season_number
+
+    WHERE season.series_tconst = %s
+    GROUP BY season.season_number, season.averaged_rating
+    ORDER BY season.season_number
+    """
+    
+    db = login.db()
+    try:
+        with db.cursor() as c:
+            c.execute(query, args)
+            result = c.fetchall()
+            return result, None
+    except BaseException as e:
+        db.rollback()
+        return None, str(e)
+   
+
+    
+
+
 def search_artists(pattern):
     """
     Search for an artist containing the substring pattern anywhere in the
