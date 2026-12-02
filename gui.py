@@ -218,25 +218,21 @@ class SearchPage(ttk.Frame):
         sframe = self.widgets.create('sframe', ttk.Frame, upperbox, 1, 0, pad=PAD,
                                      sticky=tk.N+tk.E+tk.S+tk.W)
 
-        self.widgets.create('tlabel', ttk.Label, sframe, 1, 0, pad=PAD, sticky=tk.E, text='Series Title:')
-        self.widgets.create('tinput', ttk.Entry, sframe, 1, 1, pad=PAD, width=20, textvariable=self.series_text)
-        self.widgets.create('spacer', ttk.Label, sframe, 1, 2, padx=6, text='')
-        self.widgets.create('ylabel', ttk.Label, sframe, 1, 3, pad=PAD, sticky=tk.E, text='Start Year:')
-        self.widgets.create('yinput', ttk.Entry, sframe, 1, 4, pad=PAD, sticky=tk.W, width=5, textvariable=self.start_year_text)
-        self.widgets.create('alabel', ttk.Label, sframe, 2, 0, pad=PAD, sticky=tk.E, text='End Year:')
-        self.widgets.create('ainput', ttk.Entry, sframe, 2, 1, pad=PAD, sticky=tk.W, width=20, textvariable=self.end_year_text)
-        self.widgets.create('rating_label', ttk.Label, sframe, 2, 3, pad=PAD, sticky=tk.E, text='Rating >=:')
-        self.widgets.create('rating_input', ttk.Entry, sframe, 2, 4, pad=PAD, sticky=tk.W, width=6, textvariable=self.rating_text)
+        self.widgets.create('title_label', ttk.Label, sframe, 1, 0, pad=PAD, sticky=tk.E, text='Series Title:')
+        self.widgets.create('title_input', ttk.Entry, sframe, 1, 1, pad=PAD, width=20, textvariable=self.series_text)
+        self.widgets.create('syear_label', ttk.Label, sframe, 1, 2, pad=PAD, sticky=tk.E, text='Start Year:')
+        self.widgets.create('syear_input', ttk.Entry, sframe, 1, 3, pad=PAD, sticky=tk.W, width=8, textvariable=self.start_year_text)
+        self.widgets.create('eyear_label', ttk.Label, sframe, 1, 4, pad=PAD, sticky=tk.E, text='End Year:')
+        self.widgets.create('eyear_input', ttk.Entry, sframe, 1, 5, pad=PAD, width=8, sticky=tk.W, textvariable=self.end_year_text)
+        self.widgets.create('rating_label', ttk.Label, sframe, 2, 0, pad=PAD, sticky=tk.E, text='Rating >=:')
+        self.widgets.create('rating_input', ttk.Entry, sframe, 2, 1, pad=PAD, sticky=tk.W, width=5, textvariable=self.rating_text)
+        self.widgets.create('genre_label', ttk.Label, sframe, 2, 4, pad=PAD, sticky=tk.E, text='Genres:')
+        self.widgets.create('genre_dropdown', ttk.Combobox, sframe, 2, 5, pad=PAD, sticky=tk.W, width=14, textvariable=self.genre_text)
 
         sbframe = self.widgets.create('sbframe', ttk.Frame, upperbox, 2, 0, pad=PAD, sticky=tk.W+tk.E)
         self.widgets.create('sbutton', ttk.Button, sbframe, 0, 0, pad=2*PAD, sticky=tk.E,
                             text='Search', command=self.search_action)
         self.widgets.create('spacer2', ttk.Label, sbframe, 0, 1, padx=6, text='')
-        self.exact_match_state = tk.BooleanVar()
-        self.widgets.create('elabel', ttk.Label, sbframe, 0, 2, pad=PAD, sticky=tk.E, text='Exact match?')
-        self.widgets.create('echeck', ttk.Checkbutton, sbframe, 0, 3, pad=PAD, sticky=tk.W,
-                            onvalue=True, offvalue=False, variable=self.exact_match_state)
-
         # Results
         lowerbox = self.widgets.create('lowerbox', ttk.Frame, self, 1, 0, pad=2*PAD,
                                          sticky=tk.N+tk.E+tk.S+tk.W, relief=tk.GROOVE)
@@ -313,8 +309,8 @@ class SearchPage(ttk.Frame):
 
     def start(self):
         """Render all widgets, including self"""
-        #genres = self.master.get_genres()
-        #self.widgets.get('ginput').config(values=genres)
+        genres = self.master.get_genres()
+        self.widgets.get('genre_dropdown').config(values=genres)
 
         self.widgets.render_all()
         self.set_button_state()
@@ -454,6 +450,7 @@ class SearchPage(ttk.Frame):
         s = self.start_year_text.get()
         e = self.end_year_text.get()
         r = self.rating_text.get()
+        g = self.genre_text.get()
 
         if len(t) > 0:
             criteria['title'] = t
@@ -476,10 +473,12 @@ class SearchPage(ttk.Frame):
             except ValueError:
                 messagebox.showerror('Invalid Rating Entry', 'Rating must be a number!')
                 return
+        if len(g) > 0:
+            criteria['genre'] = g
 
 
         # Request search
-        self.result_rows, error = db.search_series(criteria, self.exact_match_state.get())
+        self.result_rows, error = db.search_series(criteria)
         if error:
             messagebox.showerror('Search Error', error)
             self.result_rows = None
@@ -550,7 +549,7 @@ class EditPage(ttk.Frame):
         asearchbutton = self.widgets.create('asearchbutton', ttk.Button, aframe, 0, 1, pad=PAD,
                             image=self.search_icon, command=self.lookup_artist_action)
         Tooltip(asearchbutton, text='Populate list with matching artists.')
-        self.widgets.create('tlabel', ttk.Label, lframe, 2, 0, pad=PAD, sticky=tk.E, text='Album Title:')
+        self.widgets.create('tlabel', ttk.Label, lframe, 2, 0, pad=PAD, sticky=tk.E, text='Album Title (Test):')
         tinput = self.widgets.create('tinput', ttk.Entry, lframe, 2, 1, pad=PAD, width=25, sticky=tk.W, textvariable=self.title)
         self.widgets.create('ylabel', ttk.Label, lframe, 3, 0, pad=PAD, sticky=tk.E, text='Year:')
         self.widgets.create('yinput', ttk.Entry, lframe, 3, 1, pad=PAD, sticky=tk.W, width=5, textvariable=self.year)

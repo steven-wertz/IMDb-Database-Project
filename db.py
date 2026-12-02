@@ -10,19 +10,25 @@ expected behavior).
 
 import login
 
-def search_series(criteria, exact_match):
+def search_series(criteria):
 
     # Creating CTE for the series
     query_part_1 = """
     WITH target_series AS (
         SELECT 
-            tconst, 
-            title, 
-            start_year, 
-            end_year, 
-            rating
+            series.tconst, 
+            series.title, 
+            series.start_year, 
+            series.end_year,
+            (
+                SELECT STRING_AGG(series_genre.genre, ', ') 
+                FROM series_genre 
+                WHERE series_genre.tconst = series.tconst
+            ) AS genres,
+            series.rating
         FROM 
             series
+        LEFT JOIN series_genre ON series_genre.tconst = series.tconst
         WHERE true 
           AND start_year IS NOT NULL 
           AND rating IS NOT NULL
@@ -44,6 +50,10 @@ def search_series(criteria, exact_match):
         query_part_1 = query_part_1 + "\n  AND series.rating >= %s"
         args.append(criteria['rating'])
 
+    if 'genre' in criteria:
+        query_part_1 = query_part_1 + "\n  AND series_genre.genre = %s"
+        args.append(criteria['genre'])
+
     # Limit by 50 on CTE of the series to not check 100 series episodes
     query_part_2 = """
         ORDER BY title
@@ -54,16 +64,12 @@ def search_series(criteria, exact_match):
         target_series.title,
         target_series.start_year,
         target_series.end_year,
-        (
-            SELECT STRING_AGG(genre, ', ') 
-            FROM series_genre 
-            WHERE series_genre.tconst = target_series.tconst
-        ) AS genres,
+        target_series.genres,
         target_series.rating,
         COUNT(DISTINCT (season.season_number, episode.episode_number)) AS num_episodes
     FROM 
         target_series 
-        LEFT JOIN series_genre ON series_genre.tconst = target_series.tconst
+        
         LEFT JOIN season ON season.series_tconst = target_series.tconst
         LEFT JOIN episode ON episode.parent_tconst = target_series.tconst
     GROUP BY 
@@ -71,6 +77,7 @@ def search_series(criteria, exact_match):
         target_series.title, 
         target_series.start_year, 
         target_series.end_year, 
+        target_series.genres,
         target_series.rating
     ORDER BY 
         target_series.title;
@@ -156,20 +163,8 @@ WHERE true
         db.rollback()  # necessary whenever there is an error
         return None, str(e)
 
-
 def retrieve_genres():
-    """
-    Retrieve the list of genres from the genre table in alphabetic order.
-
-    This function returns the tuple (genres, error). If the query is
-    successful, genres should be an indexable collection (e.g. tuple or array)
-    of strings; error should be None. If an error occurs then genres should be
-    None and error should be a string error message.
-
-    NOTE: the result here must be an array of strings, not an array of arrays
-    of length one containing strings (as returned by .fetchall()).
-    """
-    query = "SELECT DISTINCT g.genre FROM genre g ORDER BY g.genre"
+    query = "SELECT DISTINCT genre FROM series_genre ORDER BY genre"
     db = login.db()
     try:
         with db.cursor() as c:
