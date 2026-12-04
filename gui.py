@@ -523,11 +523,13 @@ class EditPage(ttk.Frame):
         self.is_add = False
         self.album_id = None
         self.artist_list = []
-        self.artist = tk.StringVar()
+        self.tconst = tk.StringVar()
         self.title = tk.StringVar()
-        self.year = tk.StringVar()
+        self.start_year = tk.StringVar()
+        self.end_year = tk.StringVar()
+        self.rating = tk.StringVar()
         self.genre_list = []
-        self.search_icon = tk.BitmapImage(file='search.xbm')
+        #self.search_icon = tk.BitmapImage(file='search.xbm')
         self.create_widgets()
 
     def create_widgets(self):
@@ -541,21 +543,26 @@ class EditPage(ttk.Frame):
 
         lframe = self.widgets.create('lframe', ttk.Frame, self, 1, 0, pad=PAD, sticky=tk.W+tk.N)
         self.widgets.create('tspacer', ttk.Label, lframe, 0, 0, pad=PAD, text='')
-        self.widgets.create('alabel', ttk.Label, lframe, 1, 0, pad=PAD, sticky=tk.E, text='Artist:')
-        aframe = self.widgets.create('aframe', ttk.Frame, lframe, 1, 1, width=25, sticky=tk.W)
-        aframe.columnconfigure(0, weight=1)
-        aframe.columnconfigure(1, weight=0)
-        ainput = self.widgets.create('ainput', ttk.Combobox, aframe, 0, 0, pad=PAD, sticky=tk.W+tk.E, textvariable=self.artist)
-        asearchbutton = self.widgets.create('asearchbutton', ttk.Button, aframe, 0, 1, pad=PAD,
-                            image=self.search_icon, command=self.lookup_artist_action)
-        Tooltip(asearchbutton, text='Populate list with matching artists.')
-        self.widgets.create('tlabel', ttk.Label, lframe, 2, 0, pad=PAD, sticky=tk.E, text='Album Title (Test):')
-        tinput = self.widgets.create('tinput', ttk.Entry, lframe, 2, 1, pad=PAD, width=25, sticky=tk.W, textvariable=self.title)
-        self.widgets.create('ylabel', ttk.Label, lframe, 3, 0, pad=PAD, sticky=tk.E, text='Year:')
-        self.widgets.create('yinput', ttk.Entry, lframe, 3, 1, pad=PAD, sticky=tk.W, width=5, textvariable=self.year)
+        self.widgets.create('tconst_label', ttk.Label, lframe, 1, 0, pad=PAD, sticky=tk.E, text='Tconst:')
+        self.widgets.create('enter_tconst', ttk.Entry, lframe, 1, 1, pad=PAD, sticky=tk.W, width=20, textvariable=self.tconst)
+        self.widgets.create('etitle_label', ttk.Label, lframe, 2, 0, pad=PAD, sticky=tk.E, text='Title:')
+        self.widgets.create('enter_title', ttk.Entry, lframe, 2, 1, pad=PAD, sticky=tk.W, width=20, textvariable=self.title)
+        #aframe = self.widgets.create('aframe', ttk.Frame, lframe, 1, 1, width=25, sticky=tk.W)
+        #aframe.columnconfigure(0, weight=1)
+        #aframe.columnconfigure(1, weight=0)
+        #ainput = self.widgets.create('ainput', ttk.Combobox, aframe, 0, 0, pad=PAD, sticky=tk.W+tk.E, textvariable=self.artist)
+        #asearchbutton = self.widgets.create('asearchbutton', ttk.Button, aframe, 0, 1, pad=PAD,
+        #                   image=self.search_icon, command=self.lookup_artist_action)
+        #Tooltip(asearchbutton, text='Populate list with matching artists.')
+        self.widgets.create('esyear_label', ttk.Label, lframe, 3, 0, pad=PAD, sticky=tk.E, text='Start Year:')
+        tinput = self.widgets.create('enter_syear', ttk.Entry, lframe, 3, 1, pad=PAD, width=5, sticky=tk.W, textvariable=self.start_year)
+        self.widgets.create('eeyear_label', ttk.Label, lframe, 4, 0, pad=PAD, sticky=tk.E, text='End Year:')
+        self.widgets.create('enter_eyear', ttk.Entry, lframe, 4, 1, pad=PAD, sticky=tk.W, width=5, textvariable=self.end_year)
+        self.widgets.create('erating_label', ttk.Label, lframe, 5, 0, pad=PAD, sticky=tk.E, text='Rating')
+        self.widgets.create('enter_rating', ttk.Entry, lframe, 5, 1, pad=PAD, sticky=tk.W, width=5, textvariable=self.rating)
         rframe = self.widgets.create('rframe', ttk.Frame, self, 1, 1, pad=PAD, sticky=tk.W+tk.N)
-        self.widgets.create('glabel', ttk.Label, rframe, 0, 0, pady=PAD, sticky=tk.E+tk.W, text='Select Genres')
-        self.widgets.create('glist', tk.Listbox, rframe, 1, 0, pad=PAD, width=10, height=8, selectmode=tk.MULTIPLE)
+        self.widgets.create('egenre_label', ttk.Label, rframe, 0, 0, pady=PAD, sticky=tk.E+tk.W, text='Select Genres')
+        self.widgets.create('enter_genre', tk.Listbox, rframe, 1, 0, pad=PAD, width=10, height=8, selectmode=tk.MULTIPLE)
         bframe = self.widgets.create('bframe', ttk.Frame, self, 2, 0, columnspan=4)
         self.widgets.create('savebutton', ttk.Button, bframe, 0, 0, pad=PAD, text='Save',
                             command=self.save_action, state=tk.DISABLED)
@@ -563,35 +570,36 @@ class EditPage(ttk.Frame):
                             command=self.cancel_action)
 
         tinput.bind('<KeyRelease>', self.key_event)
-        ainput.bind('<KeyRelease>', self.key_event)
-        ainput.bind('<<ComboboxSelected>>', self.key_event)
+        #ainput.bind('<KeyRelease>', self.key_event)
+        #ainput.bind('<<ComboboxSelected>>', self.key_event)
 
     def start(self, is_add, album_data=None):
         """Render all widgets, including self"""
         self.is_add = is_add
         if is_add:
-            self.title_text.set('Add New Album')
+            self.title_text.set('Add New Series')
         else:
-            self.title_text.set('Edit Album')
+            self.title_text.set('Edit Series')
             self.widgets.get('savebutton').config(state=tk.NORMAL)
 
         self.genre_list = self.master.get_genres()
-        glist = self.widgets.get('glist')
+        glist = self.widgets.get('enter_genre')
         for g in self.genre_list:
             glist.insert(tk.END, g)
 
-        self.album_id = None
-        self.artist.set('')
+        self.tconst.set('')
         self.title.set('')
-        self.year.set('')
+        self.start_year.set('')
+        self.end_year.set('')
+        self.rating.set('')
         glist.selection_clear(0, tk.END)
 
-        self.widgets.get('ainput').config(state=tk.NORMAL)
-        self.widgets.get('asearchbutton').config(state=tk.NORMAL)
-
+        #self.widgets.get('ainput').config(state=tk.NORMAL)
+        #self.widgets.get('asearchbutton').config(state=tk.NORMAL)
+        """
         if not is_add:
             self.widgets.get('ainput').config(state=tk.DISABLED)
-            self.widgets.get('asearchbutton').config(state=tk.DISABLED)
+            #self.widgets.get('asearchbutton').config(state=tk.DISABLED)
 
             self.album_id = album_data['album_id']
             self.artist.set(album_data['artist'])
@@ -606,6 +614,7 @@ class EditPage(ttk.Frame):
                 print(i, self.genre_list[i])
                 glist.selection_set(i)
                 glist.activate(i)
+        """
 
         self.widgets.render_all()
         self.grid(row=0, column=0)
@@ -617,7 +626,7 @@ class EditPage(ttk.Frame):
     def key_event(self, _=None):
         """Edit action occurred on an input field; enable/disable save button as needed"""
         sbutton = self.widgets.get('savebutton')
-        if len(self.widgets.get('tinput').get()) > 0 and len(self.widgets.get('ainput').get()) > 0:
+        if len(self.widgets.get('enter_title').get()) > 0 and len(self.widgets.get('enter_tconst').get()) > 0:
             sbutton.config(state=tk.NORMAL)
         else:
             sbutton.config(state=tk.DISABLED)
@@ -645,56 +654,14 @@ class EditPage(ttk.Frame):
 
     def save_add_action(self):
         """Add album and possibly artist to the database"""
-        artist_name = self.widgets.get('ainput').get()
-        title = self.widgets.get('tinput').get()
-        year = self.widgets.get('yinput').get()
-        glist = self.widgets.get('glist')
+        tconst = self.widgets.get('enter_tconst').get()
+        title = self.widgets.get('enter_title').get()
+        start_year = self.widgets.get('enter_syear').get()
+        end_year = self.widgets.get('enter_eyear').get()
+        rating = self.widgets.get('enter_rating').get()
+        glist = self.widgets.get('enter_genre')
         genres = [ g for i, g in enumerate(self.genre_list) if i in glist.curselection() ]
-        matching_artists, error = db.search_artists(artist_name)
-        if error is not None:
-            messagebox.showerror('Error Retrieving Artist', error)
-        else:
-            artist_id = None
-            match_exact = False
-            match_othercase = False
-            similar_artist = None
-            for a in matching_artists:
-                if a[1] == artist_name:
-                    match_exact = True
-                    artist_id = a[0]
-                    break
-                if a[1].lower() == artist_name.lower():
-                    match_othercase = True
-                    artist_id = a[0]
-                    similar_artist = a[1]
-
-        add_artist=False
-        if not match_exact and not match_othercase:
-            msg = f'The artist "{artist_name}" was not found.'
-            msg = msg + ' Do you want to add this artist to the database?'
-            add_artist = messagebox.askyesno("Add New Artist?", msg)
-            if not add_artist:
-                msg = 'Save canceled due to unknown artist.'
-                messagebox.showinfo('Operation Canceled', msg)
-                return
-        elif match_othercase:
-            msg = f'The artist you entered was not found.  Did you mean "{similar_artist}"?'
-            replace_artist = messagebox.askyesno("Use Matching Artist?", msg)
-            if replace_artist:
-                artist_name = similar_artist
-            else:
-                msg = f'The artist "{artist_name}" was not found.'
-                msg = msg + ' Do you want to add this artist to the database?'
-                add_artist = messagebox.askyesno("Add New Artist?", msg)
-                if not add_artist:
-                    msg = 'Save canceled due to unknown artist.'
-                    messagebox.showinfo('Operation Canceled', msg)
-                    return
-
-        if add_artist:
-            error = db.add_album(title=title, year=year, genres=genres, add_artist=True, artist_name=artist_name)
-        else:
-            error = db.add_album(title=title, year=year, genres=genres, add_artist=False, artist_id=artist_id)
+        error = db.add_series(tconst, title, start_year, end_year, rating, genres)
 
         if error is not None:
             messagebox.showerror('Error Saving Album', error)

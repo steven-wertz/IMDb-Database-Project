@@ -180,42 +180,23 @@ def retrieve_genres():
         return None, str(e)
 
 
-def add_album(title, year, genres, add_artist=None, artist_id=None, artist_name=None):
+def add_series(tconst, title, start_year, end_year, rating, genres):
+
+    series_query = """ 
+    INSERT INTO series (tconst, title, start_year, end_year, rating)
+    VALUES (%s, %s, %s, %s, %s)
     """
-    Add a new album (and possibly artist) to the database.  The new album's
-    title, release year, and genres are provided by the function parameters.
-    If the add_artist parameter is False, then the artist id for the artist
-    will be provided.  If add_artist is True, then a new artist's name is
-    provided, and this function should add both the artist and the album.
-    All operations should be part of one transaction.  On error, the data
-    should remain unchanged.
-
-    This function should return None if there is no error adding the album
-    (and artist if required), and a string error message otherwise.
-
-    Implementation hint: You may safely assume that artist names are unique
-    in the database and that the combination of artist id and title is unique
-    in the album table, so you could retrieve the IDs of the newly inserted
-    album (and artist, if inserting) using this information. Alternately, you
-    could use the RETURNING clause provided by PostgreSQL to get the IDs
-    directly.
+    genre_query = """
+    INSERT INTO series_genre (tconst, genre)
+    VALUES (%s, %s)
     """
     db = login.db()
     try:
         with db.cursor() as c:
-            # check if an artist needs to be added
-            if add_artist:
-                insert_query1 = "INSERT INTO artist (name) VALUES (%s) RETURNING id"
-                c.execute(insert_query1, [artist_name])
-                artist_id = int(c.fetchone()[0]) # get just the id value
+            c.execute(series_query, [tconst, title, start_year, end_year, rating])
 
-            insert_query2 = "INSERT INTO album (title, year, artist_id) VALUES (%s, %s, %s) RETURNING id"
-            insert_query3 = "INSERT INTO album_genre (album_id, genre) VALUES (%s, %s)"
-
-            c.execute(insert_query2, [title, year, artist_id])
-            album_id = int(c.fetchone()[0]) # get just the id value
             for genre in genres:
-                c.execute(insert_query3, [album_id, genre])
+                c.execute(genre_query, [tconst, genre])
             db.commit()
             return None
     except BaseException as e:
