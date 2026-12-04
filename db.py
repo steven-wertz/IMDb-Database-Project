@@ -241,22 +241,18 @@ def update_album(album_id, title, year, genres):
         return str(e)
 
 
-def delete_album(album_id):
-    """
-    Delete an existing album identified by its album ID.  The album's artist
-    should not be deleted, but any records that depend on the album ID in
-    all tables must be deleted.
-
-    This function should return None if there is no error deleting the album,
-    and a string error message otherwise.
-    """
-    delete_query_1 = "DELETE FROM album_genre WHERE album_id = %s"
-    delete_query_2 = "DELETE FROM album WHERE id = %s"
+def delete_series(tconst):
+    delete_query_1 = "DELETE FROM episode WHERE tconst = %s"
+    delete_query_2 = "DELETE FROM series_genre WHERE tconst = %s"
+    delete_query_3 = "DELETE FROM season WHERE series_tconst = %s"
+    delete_query_4 = "DELETE FROM series WHERE tconst = %s"
     db = login.db()
     try:
         with db.cursor() as c:
-            c.execute(delete_query_1, [album_id])
-            c.execute(delete_query_2, [album_id])
+            c.execute(delete_query_1, [tconst])
+            c.execute(delete_query_2, [tconst])
+            c.execute(delete_query_3, [tconst])
+            c.execute(delete_query_4, [tconst])
             db.commit()
             return None
     except BaseException as e:

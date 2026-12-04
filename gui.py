@@ -74,7 +74,7 @@ class Application(ttk.Frame):
 
     def show_edit(self):
         """Start and show the edit page (for editing), hide the search page"""
-        album_data = self.search_page.get_current_album_data()
+        album_data = self.search_page.get_current_series_data()
         if album_data is None:
             messagebox.showerror('Edit Album Error', 'No album selected.')
             return
@@ -91,7 +91,7 @@ class Application(ttk.Frame):
 
     def show_seasons(self):
 
-        series_data = self.search_page.get_current_album_data()
+        series_data = self.search_page.get_current_series_data()
 
         if series_data is None:
             return
@@ -346,7 +346,7 @@ class SearchPage(ttk.Frame):
         top = self.winfo_toplevel()
         top.unbind('<Return>')
     #this was wrong
-    def get_current_album_data(self):
+    def get_current_series_data(self):
         """Return the currently selected series."""
 
         sel = self.widgets.get('result_title').curselection()
@@ -495,19 +495,19 @@ class SearchPage(ttk.Frame):
 
     def delete_action(self):
         """Open dialog to confirm deletion of an existing album, and delete the album"""
-        album_data = self.get_current_album_data()
-        if album_data is None:
-            messagebox.showerror('Delete Album Error', 'No album selected.')
+        series_data = self.get_current_series_data()
+        if series_data is None:
+            messagebox.showerror('Delete Series Error', 'No series selected.')
             return
 
         confirmed = messagebox.askyesno(
             'Confirm Delete',
-            f'Are you sure you want to delete "{album_data["title"]}" by {album_data["artist"]}?'
+            f'Are you sure you want to delete "{series_data["title"]}"?'
         )
         if not confirmed:
             return
 
-        error = db.delete_album(album_data['album_id'])
+        error = db.delete_series(series_data['tconst'])
         if error is not None:
             messagebox.showerror('Delete Album Error', error)
             return
