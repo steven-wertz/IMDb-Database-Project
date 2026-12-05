@@ -157,6 +157,19 @@ CREATE INDEX idx_series_genre_genre ON series_genre (genre);
 CREATE INDEX idx_series_start_year  ON series (start_year);
 CREATE INDEX idx_series_title_lower ON series (lower(title));
 
+-- ---------------------------------------------------------------------
+-- Indexes for performance
+-- ---------------------------------------------------------------------
+
+-- idx_series_rating 80.954ms -> 3.788ms
+CREATE INDEX idx_series_rating ON series (rating);
+-- idx_series_end_year: ~23.333ms -> 8.324ms
+CREATE INDEX idx_series_end_year ON series (end_year);
+-- idx_series_title: 62.380ms -> 0.162ms
+CREATE INDEX idx_series_title ON series (title);
+-- idx_series_start_year_title: 15.550ms -> 3.550ms
+CREATE INDEX idx_series_start_year_title ON series (start_year, title);
+
 ANALYZE series;
 ANALYZE series_genre;
 ANALYZE season;
