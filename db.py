@@ -205,35 +205,22 @@ def add_series(tconst, title, start_year, end_year, rating, genres):
 
 
 
-def update_album(album_id, title, year, genres):
-    """
-    Modify an existing album identified by its album ID.  The album's artist
-    may not be changed, but anything else may be.  The (possibly updated)
-    title, release year, and genres are provided by the function parameters.
-    All changes must occur within a single transaction.  On error, the data
-    should remain unchanged.
-
-    This function should return None if there is no error updating the album,
-    and a string error message otherwise.
-
-    Implementation hint: while you could retrieve the current genres for the
-    album and work out which have changed, it is easier (and just as correct)
-    to simply delete all existing genres and insert the list provided.
-    """
+def update_series(tconst, title, start_year, end_year, rating, genres):
 
     update_query = """
-    UPDATE album 
-    SET title = %s, year = %s
-    WHERE id = %s """
-    delete_query = "DELETE FROM album_genre WHERE album_id = %s"
-    insert_query = "INSERT INTO album_genre (album_id, genre) VALUES (%s, %s)"
+    UPDATE series 
+    SET title = %s, start_year = %s, end_year = %s, rating = %s
+    WHERE tconst = %s """
+    delete_query = "DELETE FROM series_genre WHERE tconst = %s"
+
+    insert_query = "INSERT INTO series_genre (tconst, genre) VALUES (%s, %s)"
     db = login.db()
     try:
         with db.cursor() as c:
-            c.execute(update_query, [title, year, album_id])
-            c.execute(delete_query, [album_id])
+            c.execute(update_query, [title, start_year, end_year, rating, tconst])
+            c.execute(delete_query, [tconst])
             for genre in genres:
-                c.execute(insert_query, [album_id, genre])
+                c.execute(insert_query, [tconst, genre])
             db.commit()
             return None
     except BaseException as e:

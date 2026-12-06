@@ -21,6 +21,7 @@ class Application(ttk.Frame):
         self.search_page = SearchPage(self)
         self.edit_page = EditPage(self)
         self.season_page = SeasonPage(self)
+        #self.episode_page = EpisodePage(self)
 
         self.genre_retrieval_warning = False
         self.genres = []
@@ -74,13 +75,13 @@ class Application(ttk.Frame):
 
     def show_edit(self):
         """Start and show the edit page (for editing), hide the search page"""
-        album_data = self.search_page.get_current_series_data()
-        if album_data is None:
-            messagebox.showerror('Edit Album Error', 'No album selected.')
+        series_data = self.search_page.get_current_series_data()
+        if series_data is None:
+            messagebox.showerror('Edit Series Error', 'No series selected.')
             return
 
         self.search_page.hide()
-        self.edit_page.start(is_add=False, album_data=album_data)
+        self.edit_page.start(is_add=False, series_data=series_data)
 
     def hide_edit(self, clear):
         """Stop the edit page, unhide the search page"""
@@ -573,7 +574,7 @@ class EditPage(ttk.Frame):
         #ainput.bind('<KeyRelease>', self.key_event)
         #ainput.bind('<<ComboboxSelected>>', self.key_event)
 
-    def start(self, is_add, album_data=None):
+    def start(self, is_add, series_data=None):
         """Render all widgets, including self"""
         self.is_add = is_add
         if is_add:
@@ -594,6 +595,19 @@ class EditPage(ttk.Frame):
         self.rating.set('')
         glist.selection_clear(0, tk.END)
 
+        if not is_add:
+            self.tconst.set(series_data['tconst'])
+            self.title.set(series_data['title'])
+            self.start_year.set(series_data['start_year'])
+            self.end_year.set(series_data['end_year'])
+            self.rating.set(series_data['rating'])
+            selected_genres = series_data['genres'].split(', ')
+            glist = self.widgets.get('enter_genre')
+            gindexes = [ self.genre_list.index(g) for g in selected_genres ]
+            for i in gindexes:
+                #print(i, self.genre_list[i]) for debugging only
+                glist.selection_set(i)
+                glist.activate(i)
         #self.widgets.get('ainput').config(state=tk.NORMAL)
         #self.widgets.get('asearchbutton').config(state=tk.NORMAL)
         """
@@ -672,12 +686,15 @@ class EditPage(ttk.Frame):
 
     def save_edit_action(self):
         """Update album in database"""
-        title = self.widgets.get('tinput').get()
-        year = self.widgets.get('yinput').get()
-        glist = self.widgets.get('glist')
+        tconst = self.widgets.get('enter_tconst').get()
+        title = self.widgets.get('enter_title').get()
+        start_year = self.widgets.get('enter_syear').get()
+        end_year = self.widgets.get('enter_eyear').get()
+        rating = self.widgets.get('enter_rating').get()
+        glist = self.widgets.get('enter_genre')
         genres = [ g for i, g in enumerate(self.genre_list) if i in glist.curselection() ]
 
-        error = db.update_album(self.album_id, title, year, genres)
+        error = db.update_series(tconst, title, start_year, end_year, rating, genres)
 
         if error is not None:
             messagebox.showerror('Error Saving Album', error)
@@ -829,6 +846,69 @@ class SeasonPage(ttk.Frame):
 
         self.master.hide_seasons()
 
+"""
+class EpisodePage(ttk.Frame):
+
+    def __init__(self, master):
+        ttk.Frame.__init__(self, master)
+
+        #self.result_rows = None
+        #self.series_data = None
+        self.title_text = tk.StringVar()
+        self.parent_tconst = tk.StringVar()
+        self.tconst = tk.StringVar()
+        self.episode_num = tk.StringVar()
+        self.season_num = tk.StringVar()
+
+        self.rowconfigure(1, weight=1)
+        self.columnconfigure(0, weight=1)
+
+        self.create_widgets()
+
+    def create_widgets(self):
+        self.widgets = WidgetMap()
+
+
+        self.widgets.create('title', ttk.Label, self, 0, 0, pad=PAD, sticky=tk.W,
+                            textvariable=self.title_text, font=self.master.titlefont)
+        eframe = self.widgets.create('eframe', ttk.Frame, self, 1, 0, pad=PAD, sticky=tk.W+tk.N)
+        self.widgets.create('tspacer', ttk.Label, eframe, 0, 0, pad=PAD, text='')
+        self.widgets.create('ptconst_label', ttk.Label, eframe, 1, 0, pad=PAD, sticky=tk.E, text='Parent Tconst:')
+        self.widgets.create('ptconst', ttk.Label, eframe, 1, 1, pad=PAD, sticky=tk.W, width=20, textvariable=self.parent_tconst)
+        self.widgets.create('tconst_label', ttk.Label, eframe, 2, 0, pad=PAD, sticky=tk.E, text='Tconst:')
+        self.widgets.create('enter_tconst', ttk.Entry, eframe, 2, 1, pad=PAD, sticky=tk.W, width=20, textvariable=self.tconst)
+        self.widgets.create('episodes_label', ttk.Label, eframe, 3, 0, pad=PAD, sticky=tk.E, text='Episode Number:')
+        self.widgets.create('enter_episode', ttk.Entry, eframe, 3, 1, pad=PAD, sticky=tk.W, width=20, textvariable=self.episode_num)
+        self.widgets.create('seasons_label', ttk.Label, eframe, 4, 0, pad=PAD, sticky=tk.E, text='Season Number:')
+        self.widgets.create('enter_season', ttk.Entry, eframe, 4, 1, pad=PAD, sticky=tk.W, width=20, textvariable=self.season_num)
+
+        bframe = self.widgets.create('bframe', ttk.Frame, self, 2, 0, columnspan=4)
+        self.widgets.create('savebutton', ttk.Button, bframe, 0, 0, pad=PAD, text='Save',
+                            command=self.save_action, state=tk.DISABLED)
+        self.widgets.create('cancelbutton', ttk.Button, bframe, 0, 1, pad=PAD, text='Cancel',
+                            command=self.cancel_action)
+        
+    def start(self, series_data):
+        self.title_text.set("Add Episodes for " + series_data['title'])
+        self.parent_tconst.set(series_data['tconst'])
+        self.tconst.set('')
+        self.episode_num.set('')
+        self.season_num.set('')
+
+        self.widgets.render_all()
+        self.grid(row=0, column=0)
+
+    def stop(self):
+        self.grid_forget()
+
+
+    def cancel_action(self):
+        self.master.hide_edit(clear=False)
+
+    def save_action(self):
+        return None
+"""
+
 
 
 class WidgetMap():
@@ -873,6 +953,7 @@ class WidgetMap():
         """Invoke the .grid() method with appropriate arguments for every stored widget"""
         for _, entry in self.widgets.items():
             entry['widget'].grid(**{ a: b for a, b in entry.items() if a != 'widget' })
+
 
 ############################
 # application startup code #
