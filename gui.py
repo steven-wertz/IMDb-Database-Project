@@ -596,6 +596,7 @@ class EditPage(ttk.Frame):
         glist.selection_clear(0, tk.END)
 
         if not is_add:
+            self.widgets.get('enter_tconst').config(state="readonly")
             self.tconst.set(series_data['tconst'])
             self.title.set(series_data['title'])
             self.start_year.set(series_data['start_year'])
