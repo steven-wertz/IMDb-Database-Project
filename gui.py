@@ -6,7 +6,7 @@ import tkinter.font as tkfont
 from tkinter import messagebox
 import login
 import db
-from tooltip import Tooltip
+#from tooltip import Tooltip
 
 PAD=2
 
@@ -433,16 +433,6 @@ class SearchPage(ttk.Frame):
             w.yview(*args)
 
 
-    """
-    TODO: Season specifc ratings not showing, search for genre, add/delete/edit
-
-    Jonathan: Testing above, season comparisons, create a new class that shows different seasons for shows
-    i.e. click on a show, press on a button that only appears when a show is highlighted, brings up a new page that shows season information
-    performance tuning
-
-
-    For presentation: pre record video and talk over it
-    """
     def search_action(self, event=None):
         """Request search results from the database and populate results"""
         # Create search criteria dictionary
@@ -548,13 +538,7 @@ class EditPage(ttk.Frame):
         self.widgets.create('enter_tconst', ttk.Entry, lframe, 1, 1, pad=PAD, sticky=tk.W, width=20, textvariable=self.tconst)
         self.widgets.create('etitle_label', ttk.Label, lframe, 2, 0, pad=PAD, sticky=tk.E, text='Title:')
         self.widgets.create('enter_title', ttk.Entry, lframe, 2, 1, pad=PAD, sticky=tk.W, width=20, textvariable=self.title)
-        #aframe = self.widgets.create('aframe', ttk.Frame, lframe, 1, 1, width=25, sticky=tk.W)
-        #aframe.columnconfigure(0, weight=1)
-        #aframe.columnconfigure(1, weight=0)
-        #ainput = self.widgets.create('ainput', ttk.Combobox, aframe, 0, 0, pad=PAD, sticky=tk.W+tk.E, textvariable=self.artist)
-        #asearchbutton = self.widgets.create('asearchbutton', ttk.Button, aframe, 0, 1, pad=PAD,
-        #                   image=self.search_icon, command=self.lookup_artist_action)
-        #Tooltip(asearchbutton, text='Populate list with matching artists.')
+
         self.widgets.create('esyear_label', ttk.Label, lframe, 3, 0, pad=PAD, sticky=tk.E, text='Start Year:')
         tinput = self.widgets.create('enter_syear', ttk.Entry, lframe, 3, 1, pad=PAD, width=5, sticky=tk.W, textvariable=self.start_year)
         self.widgets.create('eeyear_label', ttk.Label, lframe, 4, 0, pad=PAD, sticky=tk.E, text='End Year:')
@@ -594,6 +578,7 @@ class EditPage(ttk.Frame):
         self.end_year.set('')
         self.rating.set('')
         glist.selection_clear(0, tk.END)
+        self.widgets.get('enter_tconst').config(state="normal")
 
         if not is_add:
             self.widgets.get('enter_tconst').config(state="readonly")
@@ -609,27 +594,7 @@ class EditPage(ttk.Frame):
                 #print(i, self.genre_list[i]) for debugging only
                 glist.selection_set(i)
                 glist.activate(i)
-        #self.widgets.get('ainput').config(state=tk.NORMAL)
-        #self.widgets.get('asearchbutton').config(state=tk.NORMAL)
-        """
-        if not is_add:
-            self.widgets.get('ainput').config(state=tk.DISABLED)
-            #self.widgets.get('asearchbutton').config(state=tk.DISABLED)
 
-            self.album_id = album_data['album_id']
-            self.artist.set(album_data['artist'])
-            self.title.set(album_data['title'])
-            self.year.set(album_data['year'])
-            # This is a bit fragile, but it saves us requiring another db
-            # method to retrieve genres for an album
-            selected_genres = album_data['genre'].split(', ')
-            glist = self.widgets.get('glist')
-            gindexes = [ self.genre_list.index(g) for g in selected_genres ]
-            for i in gindexes:
-                print(i, self.genre_list[i])
-                glist.selection_set(i)
-                glist.activate(i)
-        """
 
         self.widgets.render_all()
         self.grid(row=0, column=0)
@@ -645,20 +610,6 @@ class EditPage(ttk.Frame):
             sbutton.config(state=tk.NORMAL)
         else:
             sbutton.config(state=tk.DISABLED)
-
-    def lookup_artist_action(self):
-        """Retrieve artists matching the string typed in, offer to add artist"""
-        ainput = self.widgets.get('ainput')
-        artist_pattern = ainput.get()
-        matching_artists, error = db.search_artists(artist_pattern)
-        if error is not None:
-            messagebox.showerror('Error Retrieving Artists', error)
-        else:
-            self.artist_list = [ a[1] for a in matching_artists ]
-            ainput.configure(values=self.artist_list)
-            if len(self.artist_list) > 0:
-                ainput.current(0)
-                self.key_event()
 
     def save_action(self):
         """Save changes to database and return to search screen"""
@@ -686,7 +637,7 @@ class EditPage(ttk.Frame):
         self.master.hide_edit(clear=True)
 
     def save_edit_action(self):
-        """Update album in database"""
+        """Update series in database"""
         tconst = self.widgets.get('enter_tconst').get()
         title = self.widgets.get('enter_title').get()
         start_year = self.widgets.get('enter_syear').get()

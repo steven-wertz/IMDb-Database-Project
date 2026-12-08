@@ -124,44 +124,6 @@ def retrieve_seasons(tconst):
     except BaseException as e:
         db.rollback()
         return None, str(e)
-   
-
-    
-
-
-def search_artists(pattern):
-    """
-    Search for an artist containing the substring pattern anywhere in the
-    artist name.  Searches must be case insensitive.
-
-    This function returns the tuple (rows, error). If the query is successful,
-    rows should be an indexable collection (e.g. tuple or array) of rows,
-    which should be indexable collections containing artist id and name, and
-    error should be None. If an error occurs then rows should be None and error
-    should be a string error message. Artists should be returned in alphabetic
-    order by name.
-    """
-
-    query_part_1 = """
-SELECT
-    ar.id,
-    ar.name
-FROM
-    artist ar
-WHERE true
-"""
-    query_part_2 = "\n AND LOWER(ar.name) LIKE LOWER(%s)"
-    query_part_3 = "\nORDER BY ar.name"
-    query = query_part_1 + query_part_2 + query_part_3
-    db = login.db()
-    try:
-        with db.cursor() as c:
-            c.execute(query, [f"%{pattern}%"]) # make the pattern match the like in the execution
-            result = c.fetchall()
-            return result, None
-    except BaseException as e:
-        db.rollback()  # necessary whenever there is an error
-        return None, str(e)
 
 def retrieve_genres():
     query = "SELECT DISTINCT genre FROM series_genre ORDER BY genre"
